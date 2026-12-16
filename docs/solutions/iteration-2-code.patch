@@ -1,0 +1,436 @@
+diff --git a/src/main/java/com/formation/catalogue/common/GlobalExceptionHandler.java b/src/main/java/com/formation/catalogue/common/GlobalExceptionHandler.java
+index 9b1c202..68d50e1 100644
+--- a/src/main/java/com/formation/catalogue/common/GlobalExceptionHandler.java
++++ b/src/main/java/com/formation/catalogue/common/GlobalExceptionHandler.java
+@@ -3,9 +3,14 @@ package com.formation.catalogue.common;
+ import com.formation.catalogue.product.ProductNotFoundException;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.ProblemDetail;
++import org.springframework.validation.FieldError;
++import org.springframework.web.bind.MethodArgumentNotValidException;
+ import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.RestControllerAdvice;
+ 
++import java.util.Map;
++import java.util.TreeMap;
++
+ /** Traduit les exceptions métier en réponses HTTP au format RFC 9457 (Problem Details). */
+ @RestControllerAdvice
+ public class GlobalExceptionHandler {
+@@ -14,4 +19,17 @@ public class GlobalExceptionHandler {
+     public ProblemDetail handleNotFound(ProductNotFoundException ex) {
+         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+     }
++
++    /** Itération 2 : données invalides -> 400, avec le message de chaque champ en erreur. */
++    @ExceptionHandler(MethodArgumentNotValidException.class)
++    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
++        Map<String, String> errors = new TreeMap<>();
++        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
++            errors.putIfAbsent(error.getField(), error.getDefaultMessage());
++        }
++        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
++                HttpStatus.BAD_REQUEST, "Le produit envoyé est invalide");
++        problem.setProperty("errors", errors);
++        return problem;
++    }
+ }
+diff --git a/src/main/java/com/formation/catalogue/product/Product.java b/src/main/java/com/formation/catalogue/product/Product.java
+index be9fb8e..b6c3632 100644
+--- a/src/main/java/com/formation/catalogue/product/Product.java
++++ b/src/main/java/com/formation/catalogue/product/Product.java
+@@ -20,20 +20,24 @@ public class Product {
+ 
+     private BigDecimal price;
+ 
++    private String category;
++
+     protected Product() {
+         // requis par JPA
+     }
+ 
+-    public Product(String name, String description, BigDecimal price) {
++    public Product(String name, String description, BigDecimal price, String category) {
+         this.name = name;
+         this.description = description;
+         this.price = price;
++        this.category = category;
+     }
+ 
+-    public void update(String name, String description, BigDecimal price) {
++    public void update(String name, String description, BigDecimal price, String category) {
+         this.name = name;
+         this.description = description;
+         this.price = price;
++        this.category = category;
+     }
+ 
+     public Long getId() {
+@@ -51,4 +55,8 @@ public class Product {
+     public BigDecimal getPrice() {
+         return price;
+     }
++
++    public String getCategory() {
++        return category;
++    }
+ }
+diff --git a/src/main/java/com/formation/catalogue/product/ProductController.java b/src/main/java/com/formation/catalogue/product/ProductController.java
+index bc2b023..f41e330 100644
+--- a/src/main/java/com/formation/catalogue/product/ProductController.java
++++ b/src/main/java/com/formation/catalogue/product/ProductController.java
+@@ -1,5 +1,6 @@
+ package com.formation.catalogue.product;
+ 
++import jakarta.validation.Valid;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.web.bind.annotation.DeleteMapping;
+@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.PutMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
+ import org.springframework.web.bind.annotation.ResponseStatus;
+ import org.springframework.web.bind.annotation.RestController;
+ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+@@ -27,7 +29,7 @@ public class ProductController {
+     }
+ 
+     @PostMapping
+-    public ResponseEntity<ProductResponse> create(@RequestBody ProductRequest request) {
++    public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
+         ProductResponse created = service.create(request);
+         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                 .path("/{id}")
+@@ -42,12 +44,12 @@ public class ProductController {
+     }
+ 
+     @GetMapping
+-    public List<ProductResponse> findAll() {
+-        return service.findAll();
++    public List<ProductResponse> findAll(@RequestParam(required = false) String category) {
++        return service.findAll(category);
+     }
+ 
+     @PutMapping("/{id}")
+-    public ProductResponse update(@PathVariable Long id, @RequestBody ProductRequest request) {
++    public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
+         return service.update(id, request);
+     }
+ 
+diff --git a/src/main/java/com/formation/catalogue/product/ProductRepository.java b/src/main/java/com/formation/catalogue/product/ProductRepository.java
+index 58ee50d..4912787 100644
+--- a/src/main/java/com/formation/catalogue/product/ProductRepository.java
++++ b/src/main/java/com/formation/catalogue/product/ProductRepository.java
+@@ -2,5 +2,10 @@ package com.formation.catalogue.product;
+ 
+ import org.springframework.data.jpa.repository.JpaRepository;
+ 
++import java.util.List;
++
+ public interface ProductRepository extends JpaRepository<Product, Long> {
++
++    // Requête générée par Spring Data à partir du nom de la méthode
++    List<Product> findByCategoryIgnoreCase(String category);
+ }
+diff --git a/src/main/java/com/formation/catalogue/product/ProductRequest.java b/src/main/java/com/formation/catalogue/product/ProductRequest.java
+index 50e2c63..577032b 100644
+--- a/src/main/java/com/formation/catalogue/product/ProductRequest.java
++++ b/src/main/java/com/formation/catalogue/product/ProductRequest.java
+@@ -1,7 +1,21 @@
+ package com.formation.catalogue.product;
+ 
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.NotNull;
++import jakarta.validation.constraints.Positive;
++
+ import java.math.BigDecimal;
+ 
+-/** Corps des requêtes POST et PUT. */
+-public record ProductRequest(String name, String description, BigDecimal price) {
++/** Corps des requêtes POST et PUT, avec les règles métier de l'itération 2. */
++public record ProductRequest(
++        @NotBlank(message = "le nom est obligatoire")
++        String name,
++
++        String description,
++
++        @NotNull(message = "le prix est obligatoire")
++        @Positive(message = "le prix doit être strictement positif")
++        BigDecimal price,
++
++        String category) {
+ }
+diff --git a/src/main/java/com/formation/catalogue/product/ProductResponse.java b/src/main/java/com/formation/catalogue/product/ProductResponse.java
+index 1dc1ef0..08d2e4b 100644
+--- a/src/main/java/com/formation/catalogue/product/ProductResponse.java
++++ b/src/main/java/com/formation/catalogue/product/ProductResponse.java
+@@ -3,13 +3,14 @@ package com.formation.catalogue.product;
+ import java.math.BigDecimal;
+ 
+ /** Représentation d'un produit renvoyée par l'API. */
+-public record ProductResponse(Long id, String name, String description, BigDecimal price) {
++public record ProductResponse(Long id, String name, String description, BigDecimal price, String category) {
+ 
+     static ProductResponse from(Product product) {
+         return new ProductResponse(
+                 product.getId(),
+                 product.getName(),
+                 product.getDescription(),
+-                product.getPrice());
++                product.getPrice(),
++                product.getCategory());
+     }
+ }
+diff --git a/src/main/java/com/formation/catalogue/product/ProductService.java b/src/main/java/com/formation/catalogue/product/ProductService.java
+index 5f6dd2f..457c4c6 100644
+--- a/src/main/java/com/formation/catalogue/product/ProductService.java
++++ b/src/main/java/com/formation/catalogue/product/ProductService.java
+@@ -16,7 +16,7 @@ public class ProductService {
+     }
+ 
+     public ProductResponse create(ProductRequest request) {
+-        Product product = new Product(request.name(), request.description(), request.price());
++        Product product = new Product(request.name(), request.description(), request.price(), request.category());
+         return ProductResponse.from(repository.save(product));
+     }
+ 
+@@ -26,15 +26,18 @@ public class ProductService {
+     }
+ 
+     @Transactional(readOnly = true)
+-    public List<ProductResponse> findAll() {
+-        return repository.findAll().stream()
++    public List<ProductResponse> findAll(String category) {
++        List<Product> products = (category == null)
++                ? repository.findAll()
++                : repository.findByCategoryIgnoreCase(category);
++        return products.stream()
+                 .map(ProductResponse::from)
+                 .toList();
+     }
+ 
+     public ProductResponse update(Long id, ProductRequest request) {
+         Product product = getOrThrow(id);
+-        product.update(request.name(), request.description(), request.price());
++        product.update(request.name(), request.description(), request.price(), request.category());
+         return ProductResponse.from(repository.save(product));
+     }
+ 
+diff --git a/src/test/java/com/formation/catalogue/product/ProductApiIntegrationTest.java b/src/test/java/com/formation/catalogue/product/ProductApiIntegrationTest.java
+index 89126ac..bd413af 100644
+--- a/src/test/java/com/formation/catalogue/product/ProductApiIntegrationTest.java
++++ b/src/test/java/com/formation/catalogue/product/ProductApiIntegrationTest.java
+@@ -71,6 +71,20 @@ class ProductApiIntegrationTest {
+                 .expectBody().jsonPath("$.status").isEqualTo(404);
+     }
+ 
++    @Test
++    void invalid_product_is_rejected_with_400() {
++        client.post().uri("/api/products")
++                .contentType(MediaType.APPLICATION_JSON)
++                .bodyValue("""
++                        {"name": "", "price": -5}
++                        """)
++                .exchange()
++                .expectStatus().isBadRequest()
++                .expectBody()
++                .jsonPath("$.errors.name").exists()
++                .jsonPath("$.errors.price").exists();
++    }
++
+     @Test
+     void health_endpoint_is_up() {
+         client.get().uri("/actuator/health")
+diff --git a/src/test/java/com/formation/catalogue/product/ProductControllerTest.java b/src/test/java/com/formation/catalogue/product/ProductControllerTest.java
+index 88c07aa..0f82d15 100644
+--- a/src/test/java/com/formation/catalogue/product/ProductControllerTest.java
++++ b/src/test/java/com/formation/catalogue/product/ProductControllerTest.java
+@@ -14,6 +14,7 @@ import static org.mockito.ArgumentMatchers.any;
+ import static org.mockito.ArgumentMatchers.eq;
+ import static org.mockito.Mockito.doThrow;
+ import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.verifyNoInteractions;
+ import static org.mockito.Mockito.when;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+ class ProductControllerTest {
+ 
+     private static final String KEYBOARD_JSON = """
+-            {"name": "Clavier", "description": "Clavier mécanique", "price": 89.90}
++            {"name": "Clavier", "description": "Clavier mécanique", "price": 89.90, "category": "peripheriques"}
+             """;
+ 
+     @Autowired
+@@ -71,7 +72,7 @@ class ProductControllerTest {
+ 
+     @Test
+     void get_all_returns_200_and_the_list() throws Exception {
+-        when(service.findAll()).thenReturn(List.of(keyboard(1L), keyboard(2L)));
++        when(service.findAll(null)).thenReturn(List.of(keyboard(1L), keyboard(2L)));
+ 
+         mockMvc.perform(get("/api/products"))
+                 .andExpect(status().isOk())
+@@ -115,7 +116,56 @@ class ProductControllerTest {
+                 .andExpect(status().isNotFound());
+     }
+ 
++    // --- Itération 2 : US6 validation ---
++
++    @Test
++    void post_returns_400_when_the_name_is_blank() throws Exception {
++        mockMvc.perform(post("/api/products")
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("""
++                                {"name": "  ", "price": 10}
++                                """))
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.errors.name").exists());
++
++        verifyNoInteractions(service);
++    }
++
++    @Test
++    void post_returns_400_when_the_price_is_not_positive() throws Exception {
++        mockMvc.perform(post("/api/products")
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("""
++                                {"name": "Clavier", "price": 0}
++                                """))
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.errors.price").exists());
++    }
++
++    @Test
++    void put_returns_400_when_the_price_is_missing() throws Exception {
++        mockMvc.perform(put("/api/products/1")
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("""
++                                {"name": "Clavier"}
++                                """))
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.errors.price").exists());
++    }
++
++    // --- Itération 2 : US7 filtre par catégorie ---
++
++    @Test
++    void get_all_filters_by_category() throws Exception {
++        when(service.findAll("peripheriques")).thenReturn(List.of(keyboard(1L)));
++
++        mockMvc.perform(get("/api/products").param("category", "peripheriques"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.length()").value(1))
++                .andExpect(jsonPath("$[0].category").value("peripheriques"));
++    }
++
+     private static ProductResponse keyboard(Long id) {
+-        return new ProductResponse(id, "Clavier", "Clavier mécanique", new BigDecimal("89.90"));
++        return new ProductResponse(id, "Clavier", "Clavier mécanique", new BigDecimal("89.90"), "peripheriques");
+     }
+ }
+diff --git a/src/test/java/com/formation/catalogue/product/ProductRepositoryTest.java b/src/test/java/com/formation/catalogue/product/ProductRepositoryTest.java
+new file mode 100644
+index 0000000..b87ddbd
+--- /dev/null
++++ b/src/test/java/com/formation/catalogue/product/ProductRepositoryTest.java
+@@ -0,0 +1,27 @@
++package com.formation.catalogue.product;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
++
++import java.math.BigDecimal;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++/** Test de la couche persistance : la requête dérivée tourne sur une vraie base H2. */
++@DataJpaTest
++class ProductRepositoryTest {
++
++    @Autowired
++    private ProductRepository repository;
++
++    @Test
++    void findByCategoryIgnoreCase_returns_only_the_products_of_that_category() {
++        repository.save(new Product("Clavier", null, new BigDecimal("89.90"), "Peripheriques"));
++        repository.save(new Product("Écran", null, new BigDecimal("249.00"), "ecrans"));
++
++        assertThat(repository.findByCategoryIgnoreCase("peripheriques"))
++                .extracting(Product::getName)
++                .containsExactly("Clavier");
++    }
++}
+diff --git a/src/test/java/com/formation/catalogue/product/ProductServiceTest.java b/src/test/java/com/formation/catalogue/product/ProductServiceTest.java
+index 9a0133d..c1f1997 100644
+--- a/src/test/java/com/formation/catalogue/product/ProductServiceTest.java
++++ b/src/test/java/com/formation/catalogue/product/ProductServiceTest.java
+@@ -36,7 +36,7 @@ class ProductServiceTest {
+                 .thenAnswer(invocation -> withId(invocation.getArgument(0), 1L));
+ 
+         ProductResponse created = service.create(
+-                new ProductRequest("Clavier", "Clavier mécanique", new BigDecimal("89.90")));
++                new ProductRequest("Clavier", "Clavier mécanique", new BigDecimal("89.90"), "peripheriques"));
+ 
+         assertThat(created.id()).isEqualTo(1L);
+         assertThat(created.name()).isEqualTo("Clavier");
+@@ -69,11 +69,23 @@ class ProductServiceTest {
+     void findAll_returns_every_product() {
+         when(repository.findAll()).thenReturn(List.of(keyboard(1L), mouse(2L)));
+ 
+-        List<ProductResponse> all = service.findAll();
++        List<ProductResponse> all = service.findAll(null);
+ 
+         assertThat(all).extracting(ProductResponse::name).containsExactly("Clavier", "Souris");
+     }
+ 
++    // --- US7 (itération 2) : filtrer par catégorie ---
++
++    @Test
++    void findAll_with_a_category_delegates_the_filter_to_the_repository() {
++        when(repository.findByCategoryIgnoreCase("peripheriques")).thenReturn(List.of(keyboard(1L)));
++
++        List<ProductResponse> found = service.findAll("peripheriques");
++
++        assertThat(found).extracting(ProductResponse::name).containsExactly("Clavier");
++        verify(repository, never()).findAll();
++    }
++
+     // --- US4 : modifier un produit ---
+ 
+     @Test
+@@ -82,7 +94,7 @@ class ProductServiceTest {
+         when(repository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+ 
+         ProductResponse updated = service.update(1L,
+-                new ProductRequest("Clavier RGB", "Rétroéclairé", new BigDecimal("99.90")));
++                new ProductRequest("Clavier RGB", "Rétroéclairé", new BigDecimal("99.90"), "peripheriques"));
+ 
+         assertThat(updated.id()).isEqualTo(1L);
+         assertThat(updated.name()).isEqualTo("Clavier RGB");
+@@ -94,7 +106,7 @@ class ProductServiceTest {
+         when(repository.findById(99L)).thenReturn(Optional.empty());
+ 
+         assertThatThrownBy(() -> service.update(99L,
+-                new ProductRequest("X", "X", BigDecimal.ONE)))
++                new ProductRequest("X", "X", BigDecimal.ONE, null)))
+                 .isInstanceOf(ProductNotFoundException.class);
+     }
+ 
+@@ -121,11 +133,11 @@ class ProductServiceTest {
+     // --- jeux de données ---
+ 
+     private static Product keyboard(Long id) {
+-        return withId(new Product("Clavier", "Clavier mécanique", new BigDecimal("89.90")), id);
++        return withId(new Product("Clavier", "Clavier mécanique", new BigDecimal("89.90"), "peripheriques"), id);
+     }
+ 
+     private static Product mouse(Long id) {
+-        return withId(new Product("Souris", "Souris sans fil", new BigDecimal("29.90")), id);
++        return withId(new Product("Souris", "Souris sans fil", new BigDecimal("29.90"), "peripheriques"), id);
+     }
+ 
+     /** Simule l'id que la base de données attribue à l'enregistrement. */

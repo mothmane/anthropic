@@ -1,0 +1,13 @@
+diff --git a/infra/app/variables.tf b/infra/app/variables.tf
+index 032e67d..65329c7 100644
+--- a/infra/app/variables.tf
++++ b/infra/app/variables.tf
+@@ -28,7 +28,7 @@ variable "runtime_service_account" {
+ variable "min_instances" {
+   description = "Instances toujours démarrées (0 = scale to zero, démarrage à froid possible)"
+   type        = number
+-  default     = 0
++  default     = 1
+ }
+ 
+ variable "max_instances" {

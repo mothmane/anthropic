@@ -1,0 +1,48 @@
+### Requêtes de démo (IntelliJ HTTP Client ou extension VS Code "REST Client")
+### En local : @host = http://localhost:8080
+### En prod   : remplacer par l'URL Cloud Run du binôme
+@host = http://localhost:8080
+
+### US1 - Créer un produit -> 201 + Location
+POST {{host}}/api/products
+Content-Type: application/json
+
+{"name": "Clavier", "description": "Clavier mécanique", "price": 89.90}
+
+### US1 - Un deuxième
+POST {{host}}/api/products
+Content-Type: application/json
+
+{"name": "Écran", "description": "27 pouces", "price": 249.00}
+
+### US2 - Consulter -> 200
+GET {{host}}/api/products/1
+
+### US2 - Produit inconnu -> 404
+GET {{host}}/api/products/999
+
+### US3 - Lister -> 200
+GET {{host}}/api/products
+
+### US4 - Modifier -> 200
+PUT {{host}}/api/products/1
+Content-Type: application/json
+
+{"name": "Clavier RGB", "description": "Rétroéclairé", "price": 99.90}
+
+### US5 - Supprimer -> 204
+DELETE {{host}}/api/products/2
+
+### Santé (utilisé par le smoke test du CD)
+GET {{host}}/actuator/health
+
+### ---------- Itération 2 ----------
+
+### US6 - Produit invalide -> 400
+POST {{host}}/api/products
+Content-Type: application/json
+
+{"name": "", "price": -5}
+
+### US7 - Filtrer par catégorie
+GET {{host}}/api/products?category=peripheriques
