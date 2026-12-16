@@ -3,65 +3,79 @@ package com.formation.catalogue.product;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.reactive.server.WebTestClient;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.net.URI;
+
+import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 /**
- * Test d'intégration : toute l'application démarre (contrôleur, service, JPA, H2).
+ * Test d'intégration "boîte noire" : l'application démarre pour de vrai sur un port
+ * aléatoire et on l'appelle en HTTP, comme le ferait un client de l'API.
+ * Aucun accès au code interne : seul le contrat HTTP compte.
  * Il rejoue le scénario de la démo au PO, de la création à la suppression.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
+@SpringBootTest(webEnvironment = RANDOM_PORT)
+@AutoConfigureWebTestClient
 class ProductApiIntegrationTest {
 
     @Autowired
-    private MockMvc mockMvc;
+    private WebTestClient client;
 
     @Test
-    void full_product_lifecycle() throws Exception {
-        String location = mockMvc.perform(post("/api/products")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name": "Écran", "description": "27 pouces", "price": 249.00}
-                                """))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getHeader("Location");
+    void full_product_lifecycle() {
+        // Création
+        URI location = client.post().uri("/api/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("""
+                        {"name": "Écran", "description": "27 pouces", "price": 249.00}
+                        """)
+                .exchange()
+                .expectStatus().isCreated()
+                .expectHeader().exists("Location")
+                .expectBody().returnResult()
+                .getResponseHeaders().getLocation();
 
-        mockMvc.perform(get(location))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Écran"));
+        // Consultation
+        client.get().uri(location)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.name").isEqualTo("Écran");
 
-        mockMvc.perform(put(location)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name": "Écran 4K", "description": "27 pouces", "price": 329.00}
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Écran 4K"));
+        // Modification
+        client.put().uri(location)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("""
+                        {"name": "Écran 4K", "description": "27 pouces", "price": 329.00}
+                        """)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.name").isEqualTo("Écran 4K");
 
-        mockMvc.perform(get("/api/products"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.name == 'Écran 4K')]").exists());
+        // Liste
+        client.get().uri("/api/products")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$[?(@.name == 'Écran 4K')]").exists();
 
-        mockMvc.perform(delete(location))
-                .andExpect(status().isNoContent());
+        // Suppression, puis le produit n'existe plus
+        client.delete().uri(location)
+                .exchange()
+                .expectStatus().isNoContent();
 
-        mockMvc.perform(get(location))
-                .andExpect(status().isNotFound());
+        client.get().uri(location)
+                .exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.status").isEqualTo(404);
     }
 
     @Test
-    void health_endpoint_is_up() throws Exception {
-        mockMvc.perform(get("/actuator/health"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+    void health_endpoint_is_up() {
+        client.get().uri("/actuator/health")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.status").isEqualTo("UP");
     }
 }

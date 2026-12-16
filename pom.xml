@@ -55,6 +55,12 @@
             <artifactId>spring-boot-starter-data-jpa-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- WebTestClient : tests boîte noire, en vrai HTTP sur l'application démarrée -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webtestclient</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -62,6 +68,13 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <!-- Image Docker construite sans Dockerfile, par Cloud Native Buildpacks :
+                     mvn spring-boot:build-image -Dspring-boot.build-image.imageName=... -->
+                <configuration>
+                    <image>
+                        <name>catalogue:${project.version}</name>
+                    </image>
+                </configuration>
             </plugin>
             <!-- Couverture de code : rapport dans target/site/jacoco -->
             <plugin>
