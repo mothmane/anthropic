@@ -66,7 +66,7 @@ On ne livre pas tout d'un coup : on livre **le plus petit incrément qui a de la
 | Itération | Contenu | Objectif de démo |
 |---|---|---|
 | **1 · MVP** | US1 à US5 : CRUD, pas de règles métier | « Le catalogue existe et il est en ligne » |
-| **2 · Fiabilisation** | US6 validation, US7 catégories, et un changement d'infra | « On ne peut plus saisir de données fausses, on peut filtrer » |
+| **2 · Fiabilisation** | US6 validation, US7 catégories, et un réglage du déploiement | « On ne peut plus saisir de données fausses, on peut filtrer » |
 
 > Pourquoi la validation n'est-elle pas dans l'itération 1 ? Parce que le PO a
 > priorisé : il veut d'abord **voir** le service en ligne. C'est un choix métier,

@@ -17,5 +17,5 @@ mvn verify
 - [ ] Les critères d'acceptation de la story sont couverts par des tests
 - [ ] Les tests ont été écrits avant le code (TDD)
 - [ ] La CI est verte
-- [ ] Si `infra/` change : le `terraform plan` en commentaire a été relu
+- [ ] Si `scripts/deploy.sh` change : l'impact sur le service (coût, instances) est expliqué
 - [ ] Relu par l'autre binôme

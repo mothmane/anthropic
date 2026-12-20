@@ -3,7 +3,7 @@
 ## Objectif pédagogique
 
 Vivre en une journée le cycle complet d'une fonctionnalité en entreprise :
-**besoin métier → backlog → TDD → Merge Request → CI → image → registry → infra as code → déploiement → démo → itération suivante**.
+**besoin métier → backlog → TDD → Merge Request → CI → image → registry → déploiement scripté → démo → itération suivante**.
 
 ## Organisation
 
@@ -22,7 +22,7 @@ Vivre en une journée le cycle complet d'une fonctionnalité en entreprise :
 | 10h30 – 12h30 | **2. Itération 1 en TDD** : Red → Green → Refactor, endpoint par endpoint | [02](02-tdd-iteration-1.md) | 5 endpoints testés |
 | 12h30 – 13h30 | *Déjeuner* | | |
 | 13h30 – 14h15 | **3. CI et Merge Request** : workflow sur MR, protection de `main`, revue croisée | [03](03-ci-merge-request.md) | MR revue et mergée |
-| 14h15 – 14h45 | **4. Infra as Code** : Terraform, `plan` en commentaire de MR, `apply` au merge | [04](04-infra-as-code.md) | Service Cloud Run créé |
+| 14h15 – 14h45 | **4. Socle GCP et déploiement shell** : WIF, `deploy.sh`, pourquoi pas Terraform aujourd'hui | [04](04-socle-gcp-deploiement.md) | Script de déploiement relu |
 | 14h45 – 15h15 | **5. Image et registry** : Buildpacks, tag SHA, Artifact Registry | [05](05-image-registry-deploiement.md) | Image publiée |
 | 15h15 – 15h30 | *Pause* | | |
 | 15h30 – 16h00 | **6. Déploiement et démo** : CD vers Cloud Run, smoke test, sprint review | [05](05-image-registry-deploiement.md) | URL publique |
@@ -34,9 +34,9 @@ Vivre en une journée le cycle complet d'une fonctionnalité en entreprise :
 - [ ] Projet GCP avec facturation active, et un **budget avec alerte** (quelques euros suffisent).
 - [ ] Vérifier que la politique d'organisation autorise `allUsers` sur Cloud Run (*Domain restricted sharing*). Sinon, utiliser un projet hors organisation.
 - [ ] Créer les dépôts des binômes : `scripts/creer-depot-etudiant.sh` (voir le [README](../README.md)).
-- [ ] Appliquer le socle : `infra/bootstrap` (voir [04](04-infra-as-code.md#41-le-socle-formateur)), avec la liste des dépôts.
-- [ ] Dans chaque dépôt : créer les **variables** GitHub (sortie `github_variables` du socle, plus `BINOME`).
-- [ ] Faire un tour complet avec un dépôt de test : MR → CI → merge → infra → CD → URL.
+- [ ] Lancer le socle : `scripts/gcp-setup.sh` (voir [04](04-socle-gcp-deploiement.md#le-socle-formateur)), avec la liste des dépôts.
+- [ ] Dans chaque dépôt : créer les **variables** GitHub (affichées à la fin du script de socle, plus `BINOME`).
+- [ ] Faire un tour complet avec un dépôt de test : MR → CI → merge → CD → URL.
 - [ ] Postes étudiants : Java 21, Maven, Git, IDE, `curl` (Docker optionnel, utile seulement pour lancer l'image en local).
 
 ## Plan B (si ça casse le jour J)
@@ -53,6 +53,7 @@ Format **Start / Stop / Continue** sur post-it, puis discussion des écarts avec
 
 - **Environnements** : ici une seule prod. En entreprise, dev → recette → prod, avec la *même image* promue d'un environnement à l'autre.
 - **Stratégie de branches** : trunk-based (ce qu'on a fait) contre GitFlow.
+- **Infrastructure** : un script shell aujourd'hui, pour le temps et la démo. En vrai : Terraform, avec un `plan` relu avant chaque changement.
 - **Base de données** : H2 en mémoire est perdue à chaque déploiement. En vrai : Cloud SQL et migrations (Flyway, Liquibase).
 - **Sécurité** : API publique pour la démo. En vrai : authentification, scan de l'image, secrets dans Secret Manager.
 - **Observabilité** : logs, métriques, alertes. Comment sait-on que la prod va bien sans regarder ?

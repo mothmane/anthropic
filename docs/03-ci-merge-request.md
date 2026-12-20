@@ -33,7 +33,7 @@ Copier [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) depuis le dép�
 - [x] Block force pushes
 
 **Settings → Secrets and variables → Actions → Variables** : les variables fournies par
-le formateur (elles serviront pour l'infra et le CD) :
+le formateur (elles serviront au CD et au script de déploiement) :
 
 | Variable | Exemple |
 |---|---|
@@ -43,10 +43,9 @@ le formateur (elles serviront pour l'infra et le CD) :
 | `GCP_WIF_PROVIDER` | `projects/123…/locations/global/workloadIdentityPools/github-pool/providers/github-provider` |
 | `GCP_DEPLOYER_SA` | `github-deployer@….iam.gserviceaccount.com` |
 | `GCP_RUNTIME_SA` | `catalogue-runtime@….iam.gserviceaccount.com` |
-| `TF_STATE_BUCKET` | `formation-devops-2026-tfstate` |
 
 Ce sont des **variables**, pas des secrets : aucune n'est sensible. Grâce à Workload
-Identity Federation, il n'y a **aucune clé** à stocker dans GitHub (voir [04](04-infra-as-code.md)).
+Identity Federation, il n'y a **aucune clé** à stocker dans GitHub (voir [04](04-socle-gcp-deploiement.md)).
 
 ## 3.4 Atelier : la MR de l'itération 1
 

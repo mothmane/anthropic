@@ -1,8 +1,0 @@
-# Copier en terraform.tfvars puis adapter
-project_id = "mon-projet-formation"
-region     = "europe-west1"
-
-github_repositories = [
-  "mon-org/catalogue-binome-1",
-  "mon-org/catalogue-binome-2",
-]

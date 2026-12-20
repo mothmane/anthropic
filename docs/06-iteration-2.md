@@ -34,16 +34,16 @@
 ### INFRA-1 · Pas de démarrage à froid
 *En tant que PO, je veux que l'API réponde immédiatement, même au premier appel.*
 
-- Une instance Cloud Run reste toujours démarrée : `min_instances = 1`.
+- Une instance Cloud Run reste toujours démarrée : `MIN_INSTANCES=1` dans `scripts/deploy.sh`.
 - **Discussion coût** : une instance permanente est facturée en continu. Le PO doit le savoir et l'accepter : c'est un arbitrage métier, pas seulement technique.
 
 ## 6.3 La boucle à refaire seuls
 
 ```
-1. Découper : 3 branches, 3 MR (feature/us6-validation, feature/us7-categorie, infra/min-instances)
+1. Découper : 3 branches, 3 MR (feature/us6-validation, feature/us7-categorie, feature/min-instances)
 2. TDD      : RED → GREEN → REFACTOR, sur chaque critère d'acceptation
 3. MR       : template rempli, CI verte, revue par l'autre binôme
-4. Merge    : le CD (ou l'Infra pour INFRA-1) part tout seul
+4. Merge    : le CD part tout seul (y compris pour INFRA-1)
 5. Démo     : rejouer les critères sur l'URL publique
 ```
 
@@ -62,7 +62,9 @@
 - Les tests de l'itération 1 qui appellent `findAll()` ne compilent plus : c'est normal, on les adapte (c'est le refactoring guidé par les tests).
 
 **INFRA-1**
-- Une seule ligne dans `infra/app/variables.tf`. Le `plan` en commentaire doit annoncer `1 to change`, et **surtout pas** `destroy`.
+- Une seule ligne dans `scripts/deploy.sh` : `MIN_INSTANCES=1`. Au merge, le CD redéploie avec le nouveau réglage.
+- Vérifier dans la console Cloud Run (onglet *Révisions*) que la nouvelle révision a bien 1 instance minimum.
+- En revue : la MR doit dire ce que ça coûte. Avec Terraform, le `plan` l'aurait montré (`1 to change`) ; ici, c'est au relecteur de lire le diff.
 
 ## 6.5 Corrigé
 
@@ -71,7 +73,7 @@ Le corrigé complet est fourni sous forme de patchs, applicables sur le dépôt 
 ```bash
 git switch -c iteration-2
 git apply docs/solutions/iteration-2-code.patch     # US6 + US7 (code ET tests)
-git apply docs/solutions/iteration-2-infra.patch    # INFRA-1
+git apply docs/solutions/iteration-2-deploy.patch   # INFRA-1
 mvn verify                                          # 25 tests verts
 ```
 
@@ -84,7 +86,7 @@ mvn verify                                          # 25 tests verts
 | `ProductController` | `@Valid`, paramètre `category` |
 | `GlobalExceptionHandler` | `400` avec la map `errors` |
 | Tests | +4 tests web, +1 test de service, +1 `@DataJpaTest`, +1 test boîte noire |
-| `infra/app/variables.tf` | `min_instances` passe de 0 à 1 |
+| `scripts/deploy.sh` | `MIN_INSTANCES` passe de 0 à 1 |
 
 ## 6.6 Bonus pour les binômes rapides
 
@@ -94,5 +96,5 @@ mvn verify                                          # 25 tests verts
    ```
    Puis discuter : pourquoi un rollback par la console est-il dangereux ? (le prochain CD écrase tout : la vraie correction passe par un `git revert` et une MR)
 2. **Validation humaine** : ajouter un *required reviewer* sur l'environnement `production`.
-3. **Liveness probe** : ajouter dans `infra/app/main.tf` une sonde HTTP sur `/actuator/health/liveness`. Question : pourquoi ne pas l'avoir mise dès le début ? (l'image `hello` de démarrage ne la connaît pas)
+3. **Nettoyage** : écrire `scripts/teardown.sh`, qui supprime le service (`gcloud run services delete`). Discuter : qu'est-ce que `terraform destroy` aurait fait de mieux ? (il connaît toutes les ressources créées, sans qu'on les liste)
 4. **Pagination** : `GET /api/products?page=0&size=20` avec `Pageable`. Écrire la story et ses critères **avant** de coder.

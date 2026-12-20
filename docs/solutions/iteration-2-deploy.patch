@@ -1,0 +1,13 @@
+diff --git a/scripts/deploy.sh b/scripts/deploy.sh
+index fe18f22..62f2a80 100755
+--- a/scripts/deploy.sh
++++ b/scripts/deploy.sh
+@@ -17,7 +17,7 @@ IMAGE="${1:?Usage : $0 <image>}"
+ 
+ # --- Réglages du service ------------------------------------------------------
+ # Ils vivent dans Git : on les change par Merge Request, comme le code.
+-MIN_INSTANCES=0      # 0 = scale to zero : pas de coût au repos, démarrage à froid possible
++MIN_INSTANCES=1      # 0 = scale to zero : pas de coût au repos, démarrage à froid possible
+ MAX_INSTANCES=2      # plafond : protège la facture
+ MEMORY=512Mi
+ CPU=1

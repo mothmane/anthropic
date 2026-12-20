@@ -59,4 +59,4 @@ echo
 echo "Étapes suivantes :"
 echo "  1. Créer un dépôt VIDE sur GitHub (ex : mon-org/catalogue-b1)"
 echo "  2. cd $DEST && git remote add origin git@github.com:mon-org/catalogue-b1.git && git push -u origin main"
-echo "  3. Ajouter mon-org/catalogue-b1 à github_repositories dans infra/bootstrap/terraform.tfvars"
+echo "  3. Relancer scripts/gcp-setup.sh avec mon-org/catalogue-b1 dans la liste des dépôts"

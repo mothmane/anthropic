@@ -41,8 +41,8 @@ un SHA précédent.
 ```
 build-test (réutilise ci.yml) ──► publish ──► deploy (environment: production)
                                    │            │
-                                   │            ├─ deploy-cloudrun : change UNIQUEMENT l'image
-                                   │            └─ smoke test : /actuator/health doit répondre
+                                   │            ├─ scripts/deploy.sh : gcloud run deploy
+                                   │            └─   puis smoke test : /actuator/health doit répondre
                                    ├─ auth GCP via WIF (id-token: write)
                                    ├─ mvn spring-boot:build-image -> image:SHA
                                    └─ docker push -> Artifact Registry
@@ -53,7 +53,7 @@ build-test (réutilise ci.yml) ──► publish ──► deploy (environment: 
 - **`needs`** : on ne publie pas une image dont les tests échouent, on ne déploie pas une image non publiée.
 - **`concurrency`** : deux merges rapprochés ne déploient jamais en parallèle.
 - **`environment: production`** : historique des déploiements dans GitHub. Bonus : ajouter un *required reviewer* sur l'environnement, et le déploiement attend une validation humaine (c'est le cas dans beaucoup d'entreprises).
-- **`paths-ignore`** : un changement de doc ou d'infra ne redéploie pas l'appli.
+- **`paths-ignore`** : un changement de doc ne redéploie pas l'appli. Un changement de `scripts/deploy.sh`, lui, redéploie : c'est voulu, ses réglages s'appliquent ainsi.
 
 ## 5.4 Atelier
 
@@ -87,4 +87,4 @@ produit sans nom, avec un prix négatif ? » Oui… c'est le point de départ de
 | `Permission "artifactregistry.repositories.uploadArtifacts" denied` | Le nom de l'image ne pointe pas vers le dépôt `catalogue` du socle (faute dans `GCP_REGION` ou `GCP_PROJECT_ID`) |
 | Le déploiement réussit mais le smoke test échoue | L'appli n'écoute pas sur `$PORT` : voir `server.port: ${PORT:8080}` dans `application.yml` |
 | Les produits disparaissent après un déploiement | Normal : H2 est en mémoire. Point de discussion pour la rétro |
-| Premier appel lent (5 à 10 s) | Démarrage à froid (`min_instances = 0`). C'est la story infra de l'itération 2 |
+| Premier appel lent (5 à 10 s) | Démarrage à froid (`min_instances = 0`). C'est la story INFRA-1 de l'itération 2 |

@@ -4,7 +4,7 @@ Projet fil rouge d'une formation de niveau Master : une API REST Spring Boot,
 livrée en **2 itérations** comme en entreprise.
 
 ```
-besoin métier → user stories → TDD → Merge Request → CI → Terraform → image → Artifact Registry → Cloud Run → démo → itération 2
+besoin métier → user stories → TDD → Merge Request → CI → image → Artifact Registry → déploiement shell → Cloud Run → démo → itération 2
 ```
 
 Ce dépôt est le **dépôt de référence** du formateur : l'état complet à la fin de
@@ -18,7 +18,7 @@ l'itération 1, plus le corrigé de l'itération 2 sous forme de patchs.
 | 1 | Besoin métier, user stories, itérations | [docs/01-besoin-metier.md](docs/01-besoin-metier.md) |
 | 2 | Itération 1 en TDD | [docs/02-tdd-iteration-1.md](docs/02-tdd-iteration-1.md) |
 | 3 | CI et Merge Request | [docs/03-ci-merge-request.md](docs/03-ci-merge-request.md) |
-| 4 | Infra as Code (Terraform) | [docs/04-infra-as-code.md](docs/04-infra-as-code.md) |
+| 4 | Socle GCP et déploiement shell | [docs/04-socle-gcp-deploiement.md](docs/04-socle-gcp-deploiement.md) |
 | 5 | Image, registry, déploiement, démo | [docs/05-image-registry-deploiement.md](docs/05-image-registry-deploiement.md) |
 | 6 | Itération 2 en autonomie, corrigé | [docs/06-iteration-2.md](docs/06-iteration-2.md) |
 
@@ -51,9 +51,9 @@ mvn spring-boot:build-image   # image catalogue:1.0.0 via Buildpacks, sans Docke
 | Application | Spring Boot 4.1, Java 21, Spring Data JPA, H2 en mémoire, Actuator |
 | Tests | JUnit 5, Mockito, `@WebMvcTest`, `WebTestClient` (boîte noire, port aléatoire), JaCoCo |
 | Image | Cloud Native Buildpacks (`spring-boot:build-image`) |
-| CI/CD | GitHub Actions : `ci.yml` (MR), `cd.yml` (main), `infra.yml` (Terraform) |
+| CI/CD | GitHub Actions : `ci.yml` (MR), `cd.yml` (main) |
 | Cloud | GCP : Artifact Registry, Cloud Run, Workload Identity Federation (aucune clé stockée) |
-| IaC | Terraform : `infra/bootstrap` (socle formateur), `infra/app` (service du binôme) |
+| Infra | Scripts `gcloud` : `gcp-setup.sh` (socle formateur), `deploy.sh` (service du binôme). Terraform volontairement écarté pour la durée de la journée |
 
 ## Arborescence
 
@@ -61,15 +61,13 @@ mvn spring-boot:build-image   # image catalogue:1.0.0 via Buildpacks, sans Docke
 .github/
   workflows/ci.yml             build + tests sur chaque MR (réutilisé par le CD)
   workflows/cd.yml             main → image → Artifact Registry → Cloud Run → smoke test
-  workflows/infra.yml          plan en commentaire de MR, apply au merge
   pull_request_template.md     story + Definition of Done
-infra/
-  bootstrap/                   socle GCP, appliqué une fois par le formateur
-  app/                         service Cloud Run du binôme, modifié par MR
 src/main/java/.../product/     Controller → Service → Repository
 src/test/java/.../product/     3 niveaux de tests
 docs/                          déroulé de la journée, une page par séquence
 docs/solutions/                corrigé de l'itération 2 (patchs git)
+scripts/gcp-setup.sh         socle GCP, lancé une fois par le formateur
+scripts/deploy.sh            déploiement Cloud Run + smoke test (appelé par le CD)
 scripts/creer-depot-etudiant.sh   génère le squelette de départ d'un binôme
 api.http                       requêtes de démo
 ```
@@ -81,9 +79,8 @@ api.http                       requêtes de démo
 scripts/creer-depot-etudiant.sh ../catalogue-b1
 
 # 2. Le socle GCP, avec la liste des dépôts autorisés à déployer
-cd infra/bootstrap && cp terraform.tfvars.example terraform.tfvars   # puis éditer
-terraform init && terraform apply
-terraform output github_variables    # variables à créer dans chaque dépôt, + BINOME=b1
+GCP_REGION=europe-west1 scripts/gcp-setup.sh mon-projet mon-org/catalogue-b1 mon-org/catalogue-b2
+# il affiche les variables à créer dans chaque dépôt GitHub, + BINOME=b1
 ```
 
 Le détail est dans la checklist de [docs/00-planning-journee.md](docs/00-planning-journee.md).
