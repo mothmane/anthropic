@@ -16,8 +16,8 @@ Vivre en une journée le cycle complet d'une fonctionnalité en entreprise :
 
 | Horaire | Séquence | Support | Livrable |
 |---|---|---|---|
-| 9h00 – 9h30 | **0. Cadrage** : rôles, cycle de vie d'une fonctionnalité, outillage | ce document | — |
-| 9h30 – 10h15 | **1. Besoin métier → backlog** : user stories, critères d'acceptation, itérations, DoD | [01](01-besoin-metier.md) | Backlog |
+| 9h00 – 9h15 | **0. Cadrage** : rôles, cycle de vie d'une fonctionnalité, outillage | ce document | — |
+| 9h15 – 10h15 | **1. Besoin métier → backlog** : du cahier des charges et du cycle en V à l'agilité, user stories, critères d'acceptation, itérations, DoD | [01](01-besoin-metier.md) | Backlog |
 | 10h15 – 10h30 | *Pause* | | |
 | 10h30 – 12h30 | **2. Itération 1 en TDD** : Red → Green → Refactor, endpoint par endpoint | [02](02-tdd-iteration-1.md) | 5 endpoints testés |
 | 12h30 – 13h30 | *Déjeuner* | | |

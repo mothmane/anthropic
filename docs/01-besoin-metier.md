@@ -1,6 +1,24 @@
 # 1. Du besoin métier au backlog
 
-> Séquence 9h30 – 10h15 · Le formateur joue le **Product Owner (PO)**.
+> Séquence 9h15 – 10h15 · Le formateur joue le **Product Owner (PO)**.
+
+## 1.0 Introduction : comment un besoin arrive (15 min)
+
+Avant de jouer le PO, raconter comment un besoin arrive « classiquement ». Slides 5 à 11 du deck.
+
+1. **Le cahier des charges.** Le métier arrive avec un document de 300 pages minimum : ce dont il a
+   besoin, ce dont il n'a pas besoin, ses rêves, plein d'idées. Il le pense parfait : « voilà mon besoin ».
+2. **Le chiffrage à l'abaque.** « Ce type de logiciel coûte à peu près 1 200 jours-hommes. »
+   Budget et planning sont figés avant la première ligne de code.
+3. **Le cycle en V.** Spécifier, analyser, développer, tester, livrer. Pendant plus d'un an : aucune livraison.
+4. **La livraison.** En retard ; pas ce que le client voulait (il a spécifié il y a un an) ; la spec
+   n'était peut-être pas bonne ; deux lois ont pu passer entre-temps et rendre le projet illégal.
+5. **L'agilité : feedback, feedback, feedback.** Une version minimale, livrée, observée chez les
+   utilisateurs, puis des cycles courts : une cinquantaine de livraisons sur deux ans au lieu d'une.
+6. **À chaque livraison, on va voir les utilisateurs** : comment ils l'utilisent, s'ils l'utilisent
+   bien, quels besoins on n'avait pas vus. Ce feedback enrichit aussi tout ce qui n'est pas technique.
+
+Transition : « Aujourd'hui, notre PO ne viendra pas avec 300 pages. On va vivre ce cycle en accéléré. »
 
 ## 1.1 Expression du besoin (lue par le PO)
 
