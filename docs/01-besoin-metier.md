@@ -10,7 +10,9 @@ Avant de jouer le PO, raconter comment un besoin arrive « classiquement ». Sli
    besoin, ce dont il n'a pas besoin, ses rêves, plein d'idées. Il le pense parfait : « voilà mon besoin ».
 2. **Le chiffrage à l'abaque.** « Ce type de logiciel coûte à peu près 1 200 jours-hommes. »
    Budget et planning sont figés avant la première ligne de code.
-3. **Le cycle en V.** Spécifier, analyser, développer, tester, livrer. Pendant plus d'un an : aucune livraison.
+3. **Le cycle en V.** On descend en concevant (expression du besoin, spécifications, conception générale,
+   conception détaillée), on code, puis on remonte en testant (tests unitaires, d'intégration, de validation,
+   recette). Chaque niveau de test vérifie l'étape de conception en face. Avant la recette : aucune livraison.
 4. **La livraison.** En retard ; pas ce que le client voulait (il a spécifié il y a un an) ; la spec
    n'était peut-être pas bonne ; deux lois ont pu passer entre-temps et rendre le projet illégal.
 5. **L'agilité : feedback, feedback, feedback.** Une version minimale, livrée, observée chez les
